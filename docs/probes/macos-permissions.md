@@ -51,3 +51,20 @@ grep "TCC state" /tmp/rz-agent.log
 
 Doplnit po P1–P7. Doporučení předem: **požádat hned** (žádost nic nestojí, schvalování trvá), účel = osobní remote desktop/KVM pro vlastní stroje na LAN.
 Bez entitlementu počítat s měsíčním potvrzením → agent musí stav oprávnění hlásit hubu a hub ho zobrazit na dlaždici (plán kap. 13).
+
+## P10 — Injektované tažení oken (macOS 27.0.1, M2, 2026-11-23)
+
+`cargo run -p rz-input --example drag-probe` (c1397b6), terminál se Zpřístupněním. Okno Finderu s bounds 200,200 → 900,700, tažení stejnými CGEventy jako agent:
+
+| delta pole | akce | před | po |
+|---|---|---|---|
+| ne | pravý okraj | 302,167,1332,966 | beze změny (neplatné: okno ještě nemělo výchozí bounds) |
+| ne | okraj +2 px vně | 200,200,900,700 | 200,200,1100,700 |
+| ne | roh | 200,200,900,700 | 200,200,1050,800 |
+| ne | titulek | 200,200,900,700 | 296,248,996,748 |
+| ano | pravý okraj | 200,200,900,700 | 200,200,1100,700 |
+| ano | okraj +2 px vně | 200,200,900,700 | 200,200,1100,700 |
+| ano | roh | 200,200,900,700 | 200,200,1050,800 |
+| ano | titulek | 200,200,900,700 | 296,248,996,748 |
+
+**Závěr:** injektovaný resize za okraj i roh a přesun za titulek fungují, `kCGMouseEventDeltaX/Y` na výsledku nic nemění. Příčina „okna nejdou zvětšovat přes hub“ tedy není v CGEventech samotných. Podezření: přesnost souřadnic z hubu, protože stream je zmenšený (např. 1006×424 nebo 2428×1024 vs. 2560×1080) a zóna pro resize má jen pár bodů. Nebo pořadí či časování down/drag/up.
