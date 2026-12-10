@@ -129,13 +129,15 @@ impl Hub {
     }
 
     /// Connects to an agent and keeps the connection up (reconnect with backoff) until `remove_agent`.
-    pub fn add_agent(&self, addr: SocketAddr) -> AgentId {
+    /// `fingerprint`: known from an earlier session (saved agents); lets the first connect fall back to the address
+    /// mDNS announces for it when `addr` is stale (the agent moved to another network).
+    pub fn add_agent(&self, addr: SocketAddr, fingerprint: Option<Fingerprint>) -> AgentId {
         let id = self.inner.id();
         let (tx, rx) = mpsc::unbounded_channel();
         let entry = Arc::new(AgentEntry {
             addr: Mutex::new(addr),
             cmd: tx,
-            fingerprint: Mutex::new(None),
+            fingerprint: Mutex::new(fingerprint),
             sources: Mutex::new(Vec::new()),
         });
         self.inner.agents.lock().unwrap().insert(id, entry.clone());

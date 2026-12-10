@@ -111,7 +111,7 @@ fn pair_stream_input_reconnect() -> Result<()> {
     let has = |p: &dyn Fn(&Event) -> bool| events.lock().unwrap().iter().any(p);
     let count = |p: &dyn Fn(&Event) -> bool| events.lock().unwrap().iter().filter(|e| p(e)).count();
 
-    let a = hub.add_agent(addr);
+    let a = hub.add_agent(addr, None);
     wait("pairing + sources", 10, || has(&|e| matches!(e, Event::Sources { sources, .. } if sources.len() == 2)))?;
     assert!(has(&|e| matches!(e, Event::PairCode { .. })), "first contact shows a code");
     assert!(has(&|e| matches!(e, Event::AgentInfo { name, newly_paired: true, .. } if name == "e2e-agent")));

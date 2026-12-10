@@ -21,7 +21,8 @@ class HubApi {
 
   Future<String> appSupportDir() async => await _ch.invokeMethod<String>('appSupportDir') ?? '';
   Future<bool> startDiscovery() async => await _ch.invokeMethod<bool>('startDiscovery') ?? false;
-  Future<int> addAgent(String addr) async => await _ch.invokeMethod<int>('addAgent', {'addr': addr}) ?? 0;
+  Future<int> addAgent(String addr, {String fingerprint = ''}) async =>
+      await _ch.invokeMethod<int>('addAgent', {'addr': addr, 'fingerprint': fingerprint}) ?? 0;
   Future<void> removeAgent(int agent) => _ch.invokeMethod('removeAgent', {'agent': agent});
 
   Future<({int tile, int texture})?> subscribe(int agent, int source,

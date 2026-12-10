@@ -13,7 +13,7 @@ char *rz_hub_fingerprint(RzHub *h);
 char *rz_hub_next_event(RzHub *h, uint32_t timeout_ms);   // JSON or NULL
 void rz_hub_free_string(char *s);
 bool rz_hub_start_discovery(RzHub *h);
-uint64_t rz_hub_add_agent(RzHub *h, const char *addr);
+uint64_t rz_hub_add_agent(RzHub *h, const char *addr, const char *fingerprint);   // fingerprint may be NULL
 void rz_hub_remove_agent(RzHub *h, uint64_t agent);
 uint64_t rz_hub_subscribe(RzHub *h, uint64_t agent, uint64_t source, uint32_t max_w, uint32_t max_h, uint32_t fps,
                           bool focus, uint32_t bitrate_kbps);

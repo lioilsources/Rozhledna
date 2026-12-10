@@ -63,7 +63,7 @@ fn c_abi_end_to_end() {
     unsafe { rz_hub_free_string(fp) };
 
     let caddr = CString::new(addr.to_string()).unwrap();
-    let a = unsafe { rz_hub_add_agent(h, caddr.as_ptr()) };
+    let a = unsafe { rz_hub_add_agent(h, caddr.as_ptr(), std::ptr::null()) };
     assert_ne!(a, 0);
     // Events until the agent's sources arrive.
     let t = Instant::now();

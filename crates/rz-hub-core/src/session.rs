@@ -91,6 +91,7 @@ pub async fn agent_task(
                     agent,
                     name: auth.peer.name.clone(),
                     fingerprint: auth.peer_fp.to_string(),
+                    addr: entry.addr.lock().unwrap().to_string(),
                     granted: auth.granted.clone(),
                     newly_paired: auth.newly_paired,
                 });

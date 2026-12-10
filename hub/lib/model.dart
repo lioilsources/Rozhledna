@@ -34,7 +34,8 @@ class CursorImage {
 class AgentView {
   AgentView(this.id, this.addr);
   final int id;
-  final String addr;
+  /// Updated when the agent answers at another address (mDNS fallback), so agents.json follows it.
+  String addr;
   String name = '';
   String fingerprint = '';
   String state = 'connecting';
@@ -108,7 +109,7 @@ class HubModel extends ChangeNotifier {
     _stateDir = env['RZ_HUB_STATE_DIR'] ?? '${await api.appSupportDir()}/hub';
     await api.startDiscovery();
     for (final a in _loadSaved()) {
-      await addAgent(a);
+      await addAgent(a.addr, name: a.name, fingerprint: a.fingerprint);
     }
     for (final a in (env['RZ_HUB_ADD'] ?? '').split(',').where((s) => s.isNotEmpty)) {
       if (!agents.values.any((x) => x.addr == a)) await addAgent(a);
@@ -116,10 +117,13 @@ class HubModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<String> _loadSaved() {
+  List<({String addr, String name, String fingerprint})> _loadSaved() {
     try {
       final j = jsonDecode(_agentsFile.readAsStringSync()) as List;
-      return j.map((e) => (e as Map)['addr'] as String).toList();
+      return j.map((e) {
+        final m = e as Map;
+        return (addr: m['addr'] as String, name: m['name'] as String? ?? '', fingerprint: m['fingerprint'] as String? ?? '');
+      }).toList();
     } catch (_) {
       return [];
     }
@@ -135,10 +139,14 @@ class HubModel extends ChangeNotifier {
     }
   }
 
-  Future<void> addAgent(String addr) async {
-    final id = await api.addAgent(addr);
+  /// `name` / `fingerprint` come from agents.json: kept there until the agent answers again, and the fingerprint lets
+  /// the core find the agent by mDNS when the saved address is stale.
+  Future<void> addAgent(String addr, {String name = '', String fingerprint = ''}) async {
+    final id = await api.addAgent(addr, fingerprint: fingerprint);
     if (id == 0) return;
-    agents[id] = AgentView(id, addr);
+    agents[id] = AgentView(id, addr)
+      ..name = name
+      ..fingerprint = fingerprint;
     _save();
     notifyListeners();
   }
@@ -250,6 +258,7 @@ class HubModel extends ChangeNotifier {
         if (a == null) break;
         a.name = e['name'] as String;
         a.fingerprint = e['fingerprint'] as String;
+        a.addr = e['addr'] as String? ?? a.addr;
         _save();
       case 'pair_code':
         prompts.add(PairPrompt(agent: e['agent'] as int, name: e['name'] as String, sas: e['sas'] as String));

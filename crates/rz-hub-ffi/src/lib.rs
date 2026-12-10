@@ -140,19 +140,22 @@ pub extern "C" fn rz_hub_start_discovery(h: *mut RzHub) -> bool {
 
 /// `addr`: `host:port` or `host` (default port). Returns the agent id, 0 on error.
 ///
+/// `fingerprint` (`sha256:…`, may be NULL or empty): the agent's, if known from an earlier session.
+///
 /// # Safety
-/// `addr` NUL-terminated.
+/// `addr` and `fingerprint` NUL-terminated (or `fingerprint` NULL).
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rz_hub_add_agent(h: *mut RzHub, addr: *const c_char) -> u64 {
+pub unsafe extern "C" fn rz_hub_add_agent(h: *mut RzHub, addr: *const c_char, fingerprint: *const c_char) -> u64 {
     use std::net::ToSocketAddrs;
     let (Some(h), Some(a)) = (hub(h), unsafe { str_arg(addr) }) else { return 0 };
+    let fp = unsafe { str_arg(fingerprint) }.filter(|s| !s.is_empty()).and_then(|s| rz_net::Fingerprint::parse(s).ok());
     let a = if a.contains(':') { a.to_string() } else { format!("{a}:{}", rz_proto::DEFAULT_PORT) };
     match a
         .to_socket_addrs()
         .ok()
         .and_then(|mut i| i.find(|s| s.is_ipv4()).or_else(|| a.to_socket_addrs().ok()?.next()))
     {
-        Some(sa) => h.hub.add_agent(sa),
+        Some(sa) => h.hub.add_agent(sa, fp),
         None => {
             tracing::warn!("cannot resolve {a}");
             0

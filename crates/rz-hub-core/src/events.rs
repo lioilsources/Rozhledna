@@ -86,6 +86,8 @@ pub enum Event {
         agent: AgentId,
         name: String,
         fingerprint: String,
+        /// Address that answered (differs from the configured one when found via mDNS on another network).
+        addr: String,
         granted: Vec<String>,
         newly_paired: bool,
     },

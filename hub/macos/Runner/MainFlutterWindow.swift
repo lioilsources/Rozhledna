@@ -18,7 +18,7 @@ typealias RzFrameCallback = @convention(c) (UnsafeMutableRawPointer?, UInt64) ->
   -> UnsafeMutablePointer<CChar>?
 @_silgen_name("rz_hub_free_string") func rz_hub_free_string(_ s: UnsafeMutablePointer<CChar>?)
 @_silgen_name("rz_hub_start_discovery") func rz_hub_start_discovery(_ h: OpaquePointer?) -> Bool
-@_silgen_name("rz_hub_add_agent") func rz_hub_add_agent(_ h: OpaquePointer?, _ addr: UnsafePointer<CChar>) -> UInt64
+@_silgen_name("rz_hub_add_agent") func rz_hub_add_agent(_ h: OpaquePointer?, _ addr: UnsafePointer<CChar>, _ fingerprint: UnsafePointer<CChar>) -> UInt64
 @_silgen_name("rz_hub_remove_agent") func rz_hub_remove_agent(_ h: OpaquePointer?, _ agent: UInt64)
 @_silgen_name("rz_hub_subscribe") func rz_hub_subscribe(
   _ h: OpaquePointer?, _ agent: UInt64, _ source: UInt64, _ maxW: UInt32, _ maxH: UInt32, _ fps: UInt32,
@@ -264,7 +264,8 @@ final class RzHubPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       result(rz_hub_start_discovery(hub))
     case "addAgent":
       let addr = a["addr"] as? String ?? ""
-      result(Int(addr.withCString { rz_hub_add_agent(hub, $0) }))
+      let fp = a["fingerprint"] as? String ?? ""
+      result(Int(addr.withCString { ap in fp.withCString { rz_hub_add_agent(hub, ap, $0) } }))
     case "removeAgent":
       rz_hub_remove_agent(hub, u64(a, "agent"))
       result(nil)
