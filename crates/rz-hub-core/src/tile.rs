@@ -30,6 +30,11 @@ pub struct TileParams {
 }
 
 impl TileParams {
+    /// `max_w`/`max_h` 0 = size not known yet: the tile exists but does not stream until `update_tile` sizes it.
+    pub fn sized(&self) -> bool {
+        self.max_w > 0 && self.max_h > 0
+    }
+
     pub fn subscribe(&self) -> pb::Subscribe {
         pb::Subscribe {
             source_id: self.source_id,

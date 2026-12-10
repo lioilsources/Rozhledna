@@ -155,7 +155,7 @@ impl Hub {
         a.map(|a| a.sources.lock().unwrap().iter().map(SourceInfo::from).collect()).unwrap_or_default()
     }
 
-    /// Creates a tile; it streams whenever the agent is connected.
+    /// Creates a tile; it streams whenever the agent is connected and the size is known ([`TileParams::sized`]).
     pub fn subscribe(&self, agent: AgentId, params: TileParams) -> Result<TileId> {
         let a = self.inner.agents.lock().unwrap().get(&agent).cloned().context("unknown agent")?;
         let id = self.inner.id();

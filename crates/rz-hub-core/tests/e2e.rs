@@ -119,8 +119,13 @@ fn pair_stream_input_reconnect() -> Result<()> {
 
     let params = |src| TileParams { source_id: src, max_w: 1344, max_h: 756, fps: 30, focus: false, bitrate_kbps: 0 };
     let t1 = hub.subscribe(a, params(1))?;
-    let t2 = hub.subscribe(a, params(2))?;
+    // Tile 2 starts unsized (the UI does not know its layout yet): no stream until the first update_tile.
+    let t2 = hub.subscribe(a, TileParams { max_w: 0, max_h: 0, ..params(2) })?;
     let ok = |t: u64| frames.lock().unwrap().get(&t).map_or(0, |f| f.ok.load(Ordering::Relaxed));
+    wait("frames on tile 1", 10, || ok(t1) >= 15)?;
+    assert_eq!(ok(t2), 0, "an unsized tile does not stream");
+    assert!(!has(&|e| matches!(e, Event::TileState { tile, .. } if *tile == t2)));
+    hub.update_tile(t2, params(2))?;
     wait("frames on both tiles", 10, || ok(t1) >= 15 && ok(t2) >= 15)?;
     assert!(has(
         &|e| matches!(e, Event::TileState { tile, state: TileState::Live, w: 1344, h: 756, .. } if *tile == t1)

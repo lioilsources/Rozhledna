@@ -196,12 +196,11 @@ class HubModel extends ChangeNotifier {
   Future<void> _ensureTiles(AgentView a) async {
     for (final s in a.sources.where((s) => s.kind == 'display')) {
       if (tiles.values.any((t) => t.agent == a.id && t.source.id == s.id)) continue;
-      final r = await api.subscribe(a.id, s.id, maxW: 1280, maxH: 720, fps: 30);
+      // Size 0: the stream starts with the tile's first layout size (wantSize), not at a guess that would be
+      // restarted right away.
+      final r = await api.subscribe(a.id, s.id, maxW: 0, maxH: 0, fps: 30);
       if (r == null) continue;
-      tiles[r.tile] = TileView(r.tile, r.texture, a.id, s)
-        ..reqW = 1280
-        ..reqH = 720
-        ..reqFps = 30;
+      tiles[r.tile] = TileView(r.tile, r.texture, a.id, s);
     }
     notifyListeners();
   }

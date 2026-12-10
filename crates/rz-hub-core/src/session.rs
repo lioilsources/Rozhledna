@@ -320,7 +320,11 @@ impl Session {
         if self.stream_of(tile).is_some() {
             return;
         }
-        let sub = t.params.lock().unwrap().subscribe();
+        let p = *t.params.lock().unwrap();
+        if !p.sized() {
+            return; // the UI sends the real size after layout; starting at a guess would restart the stream
+        }
+        let sub = p.subscribe();
         match self.request(Msg::Subscribe(sub)).await {
             Ok(Msg::SubscribeAck(a)) => {
                 self.streams.lock().unwrap().insert(a.stream_id, tile);
