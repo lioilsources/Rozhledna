@@ -119,3 +119,4 @@
 - `rz-input` example `drag-probe`: ověří, zda injektované tažení mění velikost nebo pozici okna, s poli `kCGMouseEventDeltaX/Y` i bez nich.
 - **Oprava (dogfood):** po startu hubu se stream dlaždice několikrát restartoval (1280×720 odhad → skutečná velikost po layoutu → …). Dlaždice teď vznikne bez velikosti (`max_w`/`max_h` 0) a stream začne až s první velikostí z layoutu.
 - **Oprava (dogfood):** uložený agent se po přesunu na jinou síť (hotspot → LAN) nepřipojil. Hub při každém startu přepsal otisk v `agents.json` prázdným, takže jádro nemohlo zkusit adresu z mDNS. Hub teď otisk z `agents.json` předá jádru (`rz_hub_add_agent(…, fingerprint)`) a uloží adresu, na které agent odpověděl (`AgentInfo.addr`).
+- **Oprava (dogfood):** hub připojený k zamčené M2 s uspaným displejem dostal prázdný seznam zdrojů a po odemčení zůstal bez dlaždice. Po odemčení nebo probuzení displeje hub teď seznam zdrojů načte znovu.

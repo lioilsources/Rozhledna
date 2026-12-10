@@ -253,7 +253,11 @@ impl Session {
             tokio::select! {
                 r = self.conn.closed() => return Exit::Lost(r.to_string()),
                 Some(()) = unlock.recv() => {
-                    // Screen unlocked: retry tiles that failed (typically SCREEN_LOCKED).
+                    // Screen unlocked / display awake: sources listed while locked may be empty (no tiles yet), and
+                    // tiles may have failed (typically SCREEN_LOCKED). Re-list, then retry.
+                    if let Err(e) = self.list_sources().await {
+                        tracing::warn!(agent = self.agent, "list sources after unlock: {e:#}");
+                    }
                     let live: Vec<TileId> = self.streams.lock().unwrap().values().copied().collect();
                     for t in self.inner.tiles_of(self.agent) {
                         if !live.contains(&t.id) {
@@ -415,7 +419,8 @@ async fn reader(
     sync: Arc<Mutex<ClockSync>>,
     unlock: mpsc::UnboundedSender<()>,
 ) {
-    let mut locked = false;
+    // Locked or display asleep: the agent may list no displays (seen on macOS 27 with the display asleep).
+    let mut unavailable = false;
     while let Ok(Some(env)) = crx.recv().await {
         let Some(msg) = env.msg else { continue };
         if env.reply_to != 0
@@ -427,10 +432,11 @@ async fn reader(
         match msg {
             Msg::Pong(p) => sync.lock().unwrap().add(sample_from_pong(&p)),
             Msg::AgentStatus(s) => {
-                if locked && !s.screen_locked {
+                let now = s.screen_locked || s.display_asleep;
+                if unavailable && !now {
                     let _ = unlock.send(());
                 }
-                locked = s.screen_locked;
+                unavailable = now;
                 inner.emit(Event::Status {
                     agent,
                     screen_recording: s.screen_recording,
